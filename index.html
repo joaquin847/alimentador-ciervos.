@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alimentador de ciervos</title>
+<style>
+body {
+font-family: Arial, sans-serif;
+background: #eef2e8;
+text-align: center;
+padding: 25px;
+}
+.panel {
+background: white;
+max-width: 420px;
+margin: auto;
+padding: 25px;
+border-radius: 15px;
+}
+h1 { color: #365b32; }
+button {
+padding: 15px 25px;
+margin: 10px;
+border: none;
+border-radius: 8px;
+font-size: 17px;
+color: white;
+cursor: pointer;
+}
+.abrir { background: #388e3c; }
+.cerrar { background: #c0392b; }
+</style>
+</head>
+<body>
+<div class="panel">
+<h1>Alimentador de ciervos</h1>
+<p>Estado ESP32: <strong id="conexion">Desconectado</strong></p>
+<p>Hora RTC: <strong id="hora">--:--:--</strong></p>
+<p>Servomotor: <strong id="estado">Desconocido</strong></p>
+
+<button class="abrir" onclick="alert('Conexión pendiente')">ABRIR</button>
+<button class="cerrar" onclick="alert('Conexión pendiente')">CERRAR</button>
+</div>
+</body>
+</html>
