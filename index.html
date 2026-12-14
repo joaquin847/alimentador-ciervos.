@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Alimentador de ciervos</title>
 
 <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -10,55 +10,105 @@
 <style>
 body {
 font-family: Arial, sans-serif;
-background: #eef2e8;
+background: #f1f4f1;
+color: #243326;
 text-align: center;
 padding: 25px;
+margin: 0;
 }
-.panel {
-background: white;
+
+.contenedor {
 max-width: 420px;
-margin: auto;
+margin: 30px auto;
 padding: 25px;
-border-radius: 15px;
+background: white;
+border-radius: 16px;
+box-shadow: 0 3px 12px rgba(0,0,0,0.12);
 }
-h1 { color: #365b32; }
+
+h1 {
+font-size: 25px;
+margin-bottom: 25px;
+}
+
+.dato {
+background: #f1f4f1;
+padding: 15px;
+margin: 12px 0;
+border-radius: 10px;
+font-size: 18px;
+}
+
+.valor {
+display: block;
+font-size: 22px;
+font-weight: bold;
+margin-top: 8px;
+}
+
 button {
-padding: 15px 25px;
-margin: 10px;
+width: 100%;
+padding: 16px;
+margin-top: 15px;
 border: none;
-border-radius: 8px;
-font-size: 17px;
+border-radius: 10px;
+font-size: 18px;
+font-weight: bold;
 color: white;
 cursor: pointer;
 }
-button:disabled {
-opacity: 0.5;
+
+#abrir {
+background: #26834a;
 }
-.abrir { background: #388e3c; }
-.cerrar { background: #c0392b; }
+
+#cerrar {
+background: #b64242;
+}
+
+#mensaje {
+margin-top: 18px;
+font-size: 14px;
+overflow-wrap: anywhere;
+}
 </style>
 </head>
 
 <body>
-<div class="panel">
+
+<div class="contenedor">
 <h1>Alimentador de ciervos</h1>
 
-<p>Estado ESP32: <strong id="conexion">Conectando...</strong></p>
-<p>Hora RTC: <strong id="hora">--:--:--</strong></p>
-<p>Servomotor: <strong id="estado">Desconocido</strong></p>
-<p id="mensaje">Iniciando conexión...</p>
+<div class="dato">
+Conexión
+<span class="valor" id="conexion">Conectando...</span>
+</div>
 
-<button id="abrir" class="abrir" disabled>ABRIR</button>
-<button id="cerrar" class="cerrar" disabled>CERRAR</button>
+<div class="dato">
+Hora del RTC
+<span class="valor" id="hora">Esperando...</span>
+</div>
+
+<div class="dato">
+Estado del servomotor
+<span class="valor" id="estado">Desconocido</span>
+</div>
+
+<button id="abrir">ABRIR</button>
+<button id="cerrar">CERRAR</button>
+
+<p id="mensaje">Iniciando conexión...</p>
 </div>
 
 <script>
-const BROKER = "wss://be0f0cf9.aka.us-east-1.emqxsl.com:8084/mqtt";
+const BROKER =
+"wss://be0f0cf9.aka.us-east-1.emqxsl.com:8084/mqtt";
 
 const OPCIONES = {
 username: "pagina_web",
-password: "Wiwi8213",
-clientId: "web_ciervos_" + Math.random().toString(16).slice(2),
+password: "TU_CONTRASEÑA",
+clientId: "web_ciervos_" +
+Math.random().toString(16).slice(2),
 clean: true,
 connectTimeout: 10000,
 reconnectPeriod: 3000
@@ -71,6 +121,7 @@ const conexion = document.getElementById("conexion");
 const hora = document.getElementById("hora");
 const estado = document.getElementById("estado");
 const mensaje = document.getElementById("mensaje");
+
 const abrir = document.getElementById("abrir");
 const cerrar = document.getElementById("cerrar");
 
@@ -78,17 +129,26 @@ const cliente = mqtt.connect(BROKER, OPCIONES);
 
 cliente.on("connect", () => {
 conexion.textContent = "Conectado a EMQX";
-mensaje.textContent = "Conectando con el alimentador...";
-abrir.disabled = false;
-cerrar.disabled = false;
+mensaje.textContent = "Esperando datos del alimentador...";
 
 cliente.subscribe(TOPIC_ESTADO, (error) => {
 if (error) {
-mensaje.textContent = "Error al suscribirse al estado";
-} else {
-mensaje.textContent = "Conectado. Esperando datos del ESP32.";
+mensaje.textContent = "Error al suscribirse al estado.";
 }
 });
+});
+
+cliente.on("reconnect", () => {
+conexion.textContent = "Reconectando...";
+});
+
+cliente.on("offline", () => {
+conexion.textContent = "Desconectado";
+});
+
+cliente.on("error", (error) => {
+conexion.textContent = "Error de conexión";
+mensaje.textContent = error.message;
 });
 
 cliente.on("message", (topic, payload) => {
@@ -99,32 +159,21 @@ const texto = payload.toString();
 try {
 const datos = JSON.parse(texto);
 
-const horaRTC = datos.hora ?? datos.time ?? datos.rtc;
-const servo = datos.servo ?? datos.servomotor ?? datos.estado;
+if (datos.hora !== undefined) {
+hora.textContent = datos.hora;
+}
 
-if (horaRTC !== undefined) hora.textContent = horaRTC;
-if (servo !== undefined) estado.textContent = servo;
+if (typeof datos.abierto === "boolean") {
+estado.textContent = datos.abierto
+? "ABIERTO"
+: "CERRADO";
+}
 
 mensaje.textContent = "Datos recibidos del alimentador.";
-} catch (e) {
-mensaje.textContent = "Estado recibido: " + texto;
+
+} catch (error) {
+mensaje.textContent = "Error leyendo el estado.";
 }
-});
-
-cliente.on("reconnect", () => {
-conexion.textContent = "Reconectando...";
-abrir.disabled = true;
-cerrar.disabled = true;
-});
-
-cliente.on("offline", () => {
-conexion.textContent = "Desconectado";
-abrir.disabled = true;
-cerrar.disabled = true;
-});
-
-cliente.on("error", (error) => {
-mensaje.textContent = "Error MQTT: " + error.message;
 });
 
 function enviarOrden(orden) {
@@ -133,15 +182,26 @@ mensaje.textContent = "No hay conexión con EMQX.";
 return;
 }
 
-cliente.publish(TOPIC_COMANDO, orden, { qos: 0 }, (error) => {
+cliente.publish(
+TOPIC_COMANDO,
+orden,
+{ qos: 0 },
+(error) => {
 mensaje.textContent = error
 ? "Error enviando la orden."
 : "Orden enviada: " + orden;
-});
+}
+);
 }
 
-abrir.addEventListener("click", () => enviarOrden("ABRIR"));
-cerrar.addEventListener("click", () => enviarOrden("CERRAR"));
+abrir.addEventListener("click", () => {
+enviarOrden("ABRIR");
+});
+
+cerrar.addEventListener("click", () => {
+enviarOrden("CERRAR");
+});
 </script>
+
 </body>
 </html>
