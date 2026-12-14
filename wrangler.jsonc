@@ -1,0 +1,19 @@
+{
+"name": "alimentador-ciervos",
+"main": "worker.js",
+"compatibility_date": "2026-12-13",
+"durable_objects": {
+"bindings": [
+{
+"name": "MQTT_BRIDGE",
+"class_name": "MqttBridge"
+}
+]
+},
+"migrations": [
+{
+"tag": "v1",
+"new_sqlite_classes": ["MqttBridge"]
+}
+]
+}
